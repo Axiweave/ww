@@ -131,3 +131,20 @@ bun test ./test
 Tooling scopes exclude the reference repositories.
 
 See the [validation guide](specs/001-worktree-prototype/quickstart.md) for disposable acceptance scenarios and recorded filesystem checks.
+
+## Acknowledgments
+
+Thanks to the authors and contributors of these projects, which informed `ww`:
+
+- [Lane](https://github.com/lukeed/lane) — worktree creation, copy-on-write behavior, and a small CLI structure. Inspected revision: [`4235dd7`](https://github.com/lukeed/lane/tree/4235dd7289892b43f3ffb947558b94577aa7162b).
+- [Worktrunk](https://github.com/max-sixty/worktrunk) — worktree workflows, destination templates, and safe handling of nested Git state. Inspected revision: [`a73730c`](https://github.com/max-sixty/worktrunk/tree/a73730c9aff8f766ef9327e9b5928fb8d87473e4).
+- [Oh My Pi, Axiweave fork](https://github.com/Axiweave/oh-my-pi) — Bun, TypeScript, Oxlint, and Oxfmt tooling conventions. Upstream: [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi). Observed HEAD: [`e2e0c3a`](https://github.com/Axiweave/oh-my-pi/tree/e2e0c3aa778a5a9213e5a74ca9c767abdacfb5ce), from a live local checkout whose working files can differ from that commit.
+
+These projects are design and tooling references, not runtime dependencies or a promise of feature parity.
+The [reference study and implementation research](specs/001-worktree-prototype/research.md) records the inspected revisions and adoption decisions.
+Each reference project retains its own license and attribution requirements.
+
+## License
+
+`ww` is free software under the GNU General Public License, version 3 or, at your option, any later version (`GPL-3.0-or-later`).
+See [LICENSE](LICENSE) for the full GPLv3 text. The software comes without warranty, as described in the license.
