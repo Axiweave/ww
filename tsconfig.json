@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2024", "module": "ESNext", "moduleResolution": "Bundler",
+    "moduleDetection": "force", "strict": true, "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true, "skipLibCheck": true,
+    "verbatimModuleSyntax": true, "noEmit": true, "types": ["bun"],
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "exclude": ["refs", "ref-docs", "node_modules", "dist", "build"]
+}

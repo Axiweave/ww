@@ -1,0 +1,9 @@
+telemetry = false
+[install]
+exact = true
+saveTextLockfile = true
+minimumReleaseAge = 259200
+[test]
+pathIgnorePatterns = ["refs/**", "ref-docs/**", "**/node_modules/**", "dist/**", "build/**"]
+[run]
+bun = true
