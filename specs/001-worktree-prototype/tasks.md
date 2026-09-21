@@ -159,6 +159,16 @@ Claimant: Main. Existing lifecycle behavior and the narrow global setter remain 
 - [X] T027 [US2] Implement `ww config init --global` and `ww config init --project` in `src/cli.ts` and `src/config.ts`; publish commented built-in defaults without overwriting existing files, directories, links, or competing creations.
 - [X] T028 [US2] Verify scope selection, linked-worktree roots, usable defaults, and no-overwrite behavior in `test/config.test.ts` and `test/worktree.test.ts`; document initialization and PATH installation in `README.md`, `docs/config.md`, and `contracts/cli.md`.
 
-Validation: lint, format checks, type checks, and 25 tests pass with 165 assertions.
+Current validation, including the interactive follow-up: lint, formatting, type checks, and 29 tests pass with 193 assertions.
 The installed `ww` command passed global/project smoke scenarios, repeated-init refusal, and a two-process initialization race in disposable directories.
 No real global or project configuration file was created during verification.
+
+## Follow-up: Interactive Initialization Scope
+
+The maintainer requested a scope prompt when neither initializer flag is supplied. Claimant: Main.
+
+- [X] T029 [US2] Add a terminal scope prompt in `src/cli.ts`; default to global when its configuration path is absent, otherwise project. Preserve explicit flags and reject both flags or missing scope without a terminal.
+- [X] T030 [US2] Exercise terminal defaults, explicit choices, invalid-answer retry, Ctrl+C, and end-of-input in `test/worktree.test.ts`; update `README.md`, `docs/config.md`, and `specs/001-worktree-prototype/contracts/cli.md`.
+
+Validation: lint, formatting, type checks, and 29 tests pass with 193 assertions, including false-valued scope flags in real terminals.
+The installed executable also passed both Enter-default scenarios in supervised terminals. Real user configuration remained unchanged.

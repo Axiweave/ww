@@ -1,6 +1,8 @@
 #!/usr/bin/env bun
 import { parseArgs } from "node:util";
-import { initConfig, loadConfig, setGlobalCow } from "./config";
+import { lstatSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
+import { globalConfigPath, initConfig, loadConfig, setGlobalCow } from "./config";
 import { discover } from "./git";
 import { createWorktree, removeWorktree, selectWorktree } from "./worktree";
 import { version } from "../package.json";
@@ -12,8 +14,7 @@ Usage:
   ww list
   ww path <branch>
   ww remove <branch> [--force]
-  ww config init --global
-  ww config init --project
+  ww config init [--global | --project]
   ww config set --global cow <true|false>
   ww --help
   ww --version
@@ -22,7 +23,36 @@ Use -- before a positional argument that starts with a dash.
 Copy-on-write is strict by default. Configuration: ww.toml and $XDG_CONFIG_HOME/ww/ww.toml.
 `;
 class UsageError extends Error {}
-function main(): void {
+async function promptConfigScope(): Promise<"global" | "project"> {
+	if (!process.stdin.isTTY || !process.stderr.isTTY)
+		throw new UsageError("Scope requires an interactive terminal. Use --global or --project.");
+	const defaultScope = lstatSync(globalConfigPath(), { throwIfNoEntry: false }) ? "project" : "global";
+	const terminal = createInterface({ input: process.stdin, output: process.stderr });
+	const controller = new AbortController();
+	terminal.once("SIGINT", () => controller.abort());
+	terminal.once("close", () => controller.abort());
+	try {
+		while (true) {
+			const answer = (
+				await terminal.question(`Configuration scope (global/project) [${defaultScope}]: `, {
+					signal: controller.signal,
+				})
+			)
+				.trim()
+				.toLowerCase();
+			if (!answer) return defaultScope;
+			if (answer === "global" || answer === "g") return "global";
+			if (answer === "project" || answer === "p") return "project";
+			console.error("Enter global or project, or push Enter to accept the default.");
+		}
+	} catch (error) {
+		if (controller.signal.aborted) throw new Error("Configuration initialization canceled.");
+		throw error;
+	} finally {
+		terminal.close();
+	}
+}
+async function main(): Promise<void> {
 	const parsed = (() => {
 		try {
 			return parseArgs({
@@ -70,9 +100,17 @@ function main(): void {
 		throw new UsageError("Invalid command or option. Run ww --help.");
 	if (command === "config") {
 		if (args[1] === "init") {
-			if (args.length !== 2 || Boolean(parsed.values.global) === Boolean(parsed.values.project))
-				throw new UsageError("Usage: ww config init --global | --project");
-			const target = initConfig(parsed.values.project ? discover().source : undefined);
+			const global = seen.has("global"),
+				project = seen.has("project");
+			if (
+				args.length !== 2 ||
+				(global && project) ||
+				(global && parsed.values.global !== true) ||
+				(project && parsed.values.project !== true)
+			)
+				throw new UsageError("Usage: ww config init [--global | --project]");
+			const scope = global ? "global" : project ? "project" : await promptConfigScope();
+			const target = initConfig(scope === "project" ? discover().source : undefined);
 			console.error(`Created configuration: ${target}`);
 			return;
 		}
@@ -82,7 +120,7 @@ function main(): void {
 			args[2] !== "cow" ||
 			!["true", "false"].includes(args[3]) ||
 			!parsed.values.global ||
-			parsed.values.project
+			seen.has("project")
 		)
 			throw new UsageError("Usage: ww config set --global cow <true|false>");
 		console.error(`Updated global configuration: ${setGlobalCow(args[3] === "true")}`);
@@ -112,7 +150,7 @@ function main(): void {
 	}
 }
 try {
-	main();
+	await main();
 } catch (error) {
 	console.error(error instanceof Error ? error.message : String(error));
 	process.exitCode = error instanceof UsageError ? 2 : 1;

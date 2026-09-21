@@ -180,7 +180,9 @@ The maintainer requested a reusable starter-configuration command after the orig
 
 - `ww config init --global` creates a commented starter at the standard global configuration path, without requiring Git.
 - `ww config init --project` creates a commented starter at the invoking worktree root, including linked worktrees and subdirectory invocations.
-- Exactly one scope is required. No default scope, force overwrite, editor launch, or generic setter is introduced.
+- Without a scope flag, prompt for global or project in an interactive terminal. Default to global if its configuration path is absent, otherwise project.
+- Explicit scope flags skip the prompt. Both flags or missing scope without a terminal are usage errors. Cancellation must not create files.
+- No force overwrite, editor launch, or generic setter is introduced.
 - Both starters contain the built-in destination, `cow = true`, and an empty exclusion list. Project scalar defaults override global scalars.
 - Initialization must never replace existing files, directories, or symbolic links, including dangling links and competing creations.
 - Success reports the path on standard error. Existing destinations fail with status 1; invalid command-line syntax fails with status 2.

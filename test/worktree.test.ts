@@ -24,6 +24,32 @@ function ww(args: string[], cwd = repo) {
 		encoding: "utf8",
 	});
 }
+async function initializeInteractively(answers: string[], cwd = repo, args = ["config", "init"]) {
+	let output = "",
+		pending = "";
+	const child = Bun.spawn([process.execPath, cli, ...args], {
+		cwd,
+		env: { ...process.env, HOME: join(lab, "home"), XDG_CONFIG_HOME: join(lab, "config") },
+		timeout: 3000,
+		terminal: {
+			cols: 120,
+			data(terminal, data) {
+				const text = Buffer.from(data).toString();
+				output += text;
+				pending += text;
+				if (pending.includes("]: ") && answers.length) {
+					pending = "";
+					terminal.write(answers.shift()!);
+				}
+			},
+		},
+	});
+	try {
+		return { status: await child.exited, output };
+	} finally {
+		child.terminal?.close();
+	}
+}
 beforeEach(() => {
 	lab = mkdtempSync(join(tmpdir(), "ww-lifecycle-"));
 	repo = join(lab, "repo");
@@ -182,4 +208,47 @@ test("config init supports global setup outside Git and project setup at the inv
 	expect(creation.stdout.trim()).toEndWith("/home/wt/repo/initialized");
 	expect(creation.stderr).toContain("strict copy-on-write");
 	expect(readFileSync(join(creation.stdout.trim(), "extra"), "utf8")).toBe("copy me");
+});
+
+test("interactive init defaults to global when absent and project when global exists", async () => {
+	const first = await initializeInteractively(["\r"], lab);
+	expect(first.status).toBe(0);
+	const globalFile = join(lab, "config/ww/ww.toml");
+	const original = readFileSync(globalFile, "utf8");
+	expect(existsSync(join(repo, "ww.toml"))).toBe(false);
+	const second = await initializeInteractively(["\r"]);
+	expect(second.status).toBe(0);
+	expect(existsSync(join(repo, "ww.toml"))).toBe(true);
+	expect(readFileSync(globalFile, "utf8")).toBe(original);
+});
+
+test("interactive init permits a project choice and retries invalid answers without choosing silently", async () => {
+	const result = await initializeInteractively(["invalid\r", "project\r"]);
+	expect(result.status).toBe(0);
+	expect(existsSync(join(repo, "ww.toml"))).toBe(true);
+	expect(existsSync(join(lab, "config/ww/ww.toml"))).toBe(false);
+});
+
+test("canceling an interactive initializer never creates configuration", async () => {
+	for (const cancellation of ["\x03", "\x04"]) {
+		const result = await initializeInteractively([cancellation]);
+		expect(result.status).toBe(1);
+		expect(result.output).toContain("canceled");
+		expect(existsSync(join(repo, "ww.toml"))).toBe(false);
+		expect(existsSync(join(lab, "config/ww/ww.toml"))).toBe(false);
+	}
+});
+
+test("false scope flags and mixed scopes never prompt or create configuration", async () => {
+	for (const flags of [
+		["--global=false"],
+		["--project=false"],
+		["--global=false", "--project"],
+		["--global", "--project=false"],
+	]) {
+		const result = await initializeInteractively([], repo, ["config", "init", ...flags]);
+		expect(result.status).toBe(2);
+		expect(existsSync(join(repo, "ww.toml"))).toBe(false);
+		expect(existsSync(join(lab, "config/ww/ww.toml"))).toBe(false);
+	}
 });

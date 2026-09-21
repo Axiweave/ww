@@ -85,6 +85,7 @@ bun /absolute/path/to/ww/src/cli.ts list
 | `ww list` | Show Git-registered worktrees | [List](docs/list.md) |
 | `ww path <branch>` | Print one worktree path | [Path](docs/path.md) |
 | `ww remove <branch> [--force]` | Remove a secondary worktree but retain its branch | [Remove](docs/remove.md) |
+| `ww config init` | Prompt for global or project configuration | [Configuration](docs/config.md#create-a-starter-configuration) |
 | `ww config init --global` | Create a commented global configuration | [Configuration](docs/config.md#create-a-starter-configuration) |
 | `ww config init --project` | Create a commented configuration at the invoking worktree root | [Configuration](docs/config.md#create-a-starter-configuration) |
 | `ww config set --global cow <true\|false>` | Persist the global copy mode | [Configuration](docs/config.md) |
@@ -106,13 +107,14 @@ Creation reads global configuration, then `ww.toml` in the invoking worktree roo
 The global file is `$XDG_CONFIG_HOME/ww/ww.toml`, or `~/.config/ww/ww.toml` when `XDG_CONFIG_HOME` is unset or empty.
 Neither file is required.
 
-Generate a starter file with current defaults in your chosen scope:
+Generate a starter file interactively:
 
 ```sh
-ww config init --global
-# Or, from the project worktree:
-ww config init --project
+ww config init
 ```
+
+The prompt defaults to global when its configuration path is absent, otherwise project. Push Enter to accept the displayed default.
+Use `--global` or `--project` to skip the prompt. Scripts and non-interactive sessions must supply a scope flag.
 
 Initialization refuses existing files, including symbolic links. Edit an existing file instead.
 The project starter contains active scalar defaults, which override global scalar settings until edited or removed.

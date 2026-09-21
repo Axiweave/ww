@@ -7,6 +7,20 @@ Configure creation destinations, copy mode, and extra-file exclusions through TO
 
 ## Create a Starter Configuration
 
+Run without a scope flag to choose interactively:
+
+```sh
+ww config init
+```
+
+The prompt offers global and project. Its default is global when the global configuration path is absent, otherwise project.
+Push Enter to accept the default, or type `global` or `project` to choose explicitly. `g` and `p` also work.
+Invalid answers repeat the prompt. Ctrl+C or end-of-input cancels without creating a file.
+An existing symbolic link counts as an existing global path, even if its target is missing.
+
+The prompt requires terminal input and diagnostic output. Scripts or redirected sessions must supply `--global` or `--project`.
+Explicit flags skip the prompt and retain the same no-overwrite safeguards.
+
 Create a global starter file from any directory:
 
 ```sh
@@ -19,7 +33,7 @@ Create a project starter file from inside its worktree:
 ww config init --project
 ```
 
-Choose exactly one scope. Missing scope, both scopes, or extra arguments produce a command-line usage error with status `2`.
+Supplying both scope flags or extra arguments produces a usage error with status `2`. Omitting scope in a non-interactive session also exits `2`.
 Project initialization finds the invoking worktree root, even from a subdirectory or linked worktree.
 It fails outside a supported non-bare repository. An initial commit is not required to initialize configuration.
 
