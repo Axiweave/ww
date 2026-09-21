@@ -150,3 +150,15 @@ All stories -> T024 -> T025 -> T026
 - Reference setup smoke checks already proved that Git accepts an existing empty reserved destination and can create the nested worktree parent during the SC-008 fixture.
 - Implementation claimant: Main for all tasks. Both delegated workers failed authentication before editing files.
 - T026 records a small measurement only. No performance threshold or benchmark framework gates acceptance.
+
+## Follow-up: Configuration Initialization
+
+The maintainer approved an explicit global/project initializer after the original prototype.
+Claimant: Main. Existing lifecycle behavior and the narrow global setter remain unchanged.
+
+- [X] T027 [US2] Implement `ww config init --global` and `ww config init --project` in `src/cli.ts` and `src/config.ts`; publish commented built-in defaults without overwriting existing files, directories, links, or competing creations.
+- [X] T028 [US2] Verify scope selection, linked-worktree roots, usable defaults, and no-overwrite behavior in `test/config.test.ts` and `test/worktree.test.ts`; document initialization and PATH installation in `README.md`, `docs/config.md`, and `contracts/cli.md`.
+
+Validation: lint, format checks, type checks, and 25 tests pass with 165 assertions.
+The installed `ww` command passed global/project smoke scenarios, repeated-init refusal, and a two-process initialization race in disposable directories.
+No real global or project configuration file was created during verification.

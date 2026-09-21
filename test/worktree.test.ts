@@ -122,6 +122,9 @@ test("invalid CLI usage exits 2 before repository access", () => {
 		["wat"],
 		["remove", "x", "--unknown"],
 		["config", "set", "cow", "false"],
+		["config", "init"],
+		["config", "init", "--global", "--project"],
+		["config", "set", "--global", "--project", "cow", "false"],
 	])
 		expect(ww(args, lab).status).toBe(2);
 	expect(ww(["create", "--", "-unsafe"]).status).toBe(1);
@@ -154,4 +157,29 @@ test("Git-omitted special entries still prevent unforced removal", () => {
 	expect(refusal.status).toBe(1);
 	expect(refusal.stderr).toContain("pipe");
 	expect(existsSync(join(linked, "pipe"))).toBe(true);
+});
+
+test("config init supports global setup outside Git and project setup at the invoking linked root", () => {
+	const global = ww(["config", "init", "--global"], lab);
+	expect(global.status).toBe(0);
+	expect(global.stdout).toBe("");
+	expect(existsSync(join(lab, "config/ww/ww.toml"))).toBe(true);
+	expect(ww(["config", "init", "--project"], lab).status).toBe(1);
+	expect(existsSync(join(lab, "ww.toml"))).toBe(false);
+	const linked = join(lab, "linked");
+	git(repo, ["worktree", "add", "-b", "review", linked]);
+	const nested = join(linked, "subdir");
+	mkdirSync(nested);
+	const project = ww(["config", "init", "--project"], nested);
+	expect(project.status).toBe(0);
+	expect(project.stdout).toBe("");
+	expect(existsSync(join(linked, "ww.toml"))).toBe(true);
+	expect(existsSync(join(nested, "ww.toml"))).toBe(false);
+	expect(existsSync(join(repo, "ww.toml"))).toBe(false);
+	writeFileSync(join(linked, "extra"), "copy me");
+	const creation = ww(["create", "initialized"], nested);
+	expect(creation.status).toBe(0);
+	expect(creation.stdout.trim()).toEndWith("/home/wt/repo/initialized");
+	expect(creation.stderr).toContain("strict copy-on-write");
+	expect(readFileSync(join(creation.stdout.trim(), "extra"), "utf8")).toBe("copy me");
 });

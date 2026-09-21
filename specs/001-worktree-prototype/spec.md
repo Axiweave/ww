@@ -173,3 +173,14 @@ Reference evidence: the live `refs/oh-my-pi` symlink reported HEAD
 working files can differ from that commit. Inspected paths: `.oxlintrc.json:1-58`,
 `.oxfmtrc.json:1-27`, `tsconfig.base.json:1-20`, `bunfig.toml:1-39`, and
 `package.json:75-110`, all beneath `refs/oh-my-pi/`.
+
+## Accepted Follow-up: Configuration Initialization
+
+The maintainer requested a reusable starter-configuration command after the original prototype implementation.
+
+- `ww config init --global` creates a commented starter at the standard global configuration path, without requiring Git.
+- `ww config init --project` creates a commented starter at the invoking worktree root, including linked worktrees and subdirectory invocations.
+- Exactly one scope is required. No default scope, force overwrite, editor launch, or generic setter is introduced.
+- Both starters contain the built-in destination, `cow = true`, and an empty exclusion list. Project scalar defaults override global scalars.
+- Initialization must never replace existing files, directories, or symbolic links, including dangling links and competing creations.
+- Success reports the path on standard error. Existing destinations fail with status 1; invalid command-line syntax fails with status 2.

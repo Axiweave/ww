@@ -137,6 +137,45 @@ export function resolveDestination(config: EffectiveConfig, repoRoot: string, br
 	if (path.startsWith("~/")) path = join(homedir(), path.slice(2));
 	return resolve(repoRoot, path);
 }
+export function initConfig(sourceRoot?: string): string {
+	const target = sourceRoot === undefined ? globalConfigPath() : join(sourceRoot, "ww.toml");
+	const content = `# ww creation settings. Project scalar values override global values.
+# Relative destinations resolve against the primary worktree root.
+worktree-path = "~/wt/{{ repo }}/{{ branch | sanitize }}"
+
+# Strict cloning fails rather than silently making regular copies.
+# Set false to use independent regular copies with additional disk usage.
+cow = true
+
+[copy]
+# Exclusions affect extras only. Global and project lists combine.
+# Examples: ["build/", "**/.cache/", "node_modules/"]
+exclude = []
+`;
+	mkdirSync(dirname(target), { recursive: true });
+	const temp = join(dirname(target), `.ww-${randomUUID()}.tmp`);
+	const fd = openSync(temp, "wx", 0o600);
+	try {
+		try {
+			writeFileSync(fd, content);
+			fsyncSync(fd);
+		} finally {
+			closeSync(fd);
+		}
+		// Publish a complete file atomically without replacing files or following target links.
+		try {
+			linkSync(temp, target);
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "EEXIST")
+				throw new Error(`Configuration already exists: ${target}. Edit it instead.`);
+			throw error;
+		}
+		return target;
+	} finally {
+		unlinkSync(temp);
+	}
+}
+
 export function setGlobalCow(value: boolean): string {
 	const requested = globalConfigPath();
 	mkdirSync(dirname(requested), { recursive: true });

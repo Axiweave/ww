@@ -7,6 +7,8 @@ ww create <branch> [--from <ref>]
 ww list
 ww path <branch>
 ww remove <branch> [--force]
+ww config init --global
+ww config init --project
 ww config set --global cow <true|false>
 ww --help
 ww --version
@@ -24,6 +26,10 @@ Git, never through a shell command string. Resolve refs to commit IDs before des
 - `path`: print exactly one absolute path followed by a newline. Diagnostics go to standard error.
 - `remove`: accept an unambiguous local branch name. Retain the branch. Reject primary, current,
   locked, and ambiguous worktrees even with force. Detached worktree removal by path is outside scope.
+- `config init`: require exactly one of `--global` and `--project`. Create a commented starter with active built-in defaults.
+  Global initialization works outside Git. Project initialization uses the invoking worktree root, including linked worktrees.
+  Publish the complete file without replacing any existing file, directory, or symbolic link. There is no force option.
+  Report the created path on standard error and leave standard output empty. Existing destinations fail with status 1.
 - `config set`: change only global top-level `cow`, preserving comments and unrelated settings.
   This command works outside a repository. It does not alter project overrides.
 - Exit codes: 0 success, 2 invalid CLI usage, 1 operational/configuration/safety failure.

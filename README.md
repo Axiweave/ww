@@ -14,6 +14,31 @@ You can explicitly enable regular copies through global or project configuration
 - A non-bare repository with a commit for worktree creation.
 - A clone-capable source/destination filesystem for strict copy-on-write, or an explicit regular-copy setting.
 
+## Install on Your PATH
+
+Run these commands from this checkout:
+
+```sh
+bun install --frozen-lockfile
+bun link
+```
+
+`bun link` installs a `ww` executable link in Bun's global bin directory, normally `~/.bun/bin`.
+Keep that directory on your `PATH` and keep this checkout available. Source updates apply to the linked command immediately.
+
+If your shell cannot find `ww`, add Bun's bin directory to its startup configuration:
+
+```sh
+export PATH="$(bun pm bin -g):$PATH"
+```
+
+Verify the installed command from any directory:
+
+```sh
+ww --version
+ww --help
+```
+
 ## Run from Source
 
 The package is private. Run it from this checkout rather than installing a published package.
@@ -60,6 +85,8 @@ bun /absolute/path/to/ww/src/cli.ts list
 | `ww list` | Show Git-registered worktrees | [List](docs/list.md) |
 | `ww path <branch>` | Print one worktree path | [Path](docs/path.md) |
 | `ww remove <branch> [--force]` | Remove a secondary worktree but retain its branch | [Remove](docs/remove.md) |
+| `ww config init --global` | Create a commented global configuration | [Configuration](docs/config.md#create-a-starter-configuration) |
+| `ww config init --project` | Create a commented configuration at the invoking worktree root | [Configuration](docs/config.md#create-a-starter-configuration) |
 | `ww config set --global cow <true\|false>` | Persist the global copy mode | [Configuration](docs/config.md) |
 | `ww --help` | Show command syntax | This page |
 | `ww --version` | Show the package version | This page |
@@ -78,6 +105,17 @@ destination="$(ww path feature/auth)" && cd "$destination"
 Creation reads global configuration, then `ww.toml` in the invoking worktree root.
 The global file is `$XDG_CONFIG_HOME/ww/ww.toml`, or `~/.config/ww/ww.toml` when `XDG_CONFIG_HOME` is unset or empty.
 Neither file is required.
+
+Generate a starter file with current defaults in your chosen scope:
+
+```sh
+ww config init --global
+# Or, from the project worktree:
+ww config init --project
+```
+
+Initialization refuses existing files, including symbolic links. Edit an existing file instead.
+The project starter contains active scalar defaults, which override global scalar settings until edited or removed.
 
 These settings reproduce the defaults:
 

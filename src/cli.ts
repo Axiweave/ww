@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { parseArgs } from "node:util";
-import { loadConfig, setGlobalCow } from "./config";
+import { initConfig, loadConfig, setGlobalCow } from "./config";
 import { discover } from "./git";
 import { createWorktree, removeWorktree, selectWorktree } from "./worktree";
 import { version } from "../package.json";
@@ -12,6 +12,8 @@ Usage:
   ww list
   ww path <branch>
   ww remove <branch> [--force]
+  ww config init --global
+  ww config init --project
   ww config set --global cow <true|false>
   ww --help
   ww --version
@@ -32,6 +34,7 @@ function main(): void {
 					from: { type: "string" },
 					force: { type: "boolean" },
 					global: { type: "boolean" },
+					project: { type: "boolean" },
 					help: { type: "boolean" },
 					version: { type: "boolean" },
 				},
@@ -61,17 +64,25 @@ function main(): void {
 		list: [],
 		path: [],
 		remove: ["force"],
-		config: ["global"],
+		config: ["global", "project"],
 	};
 	if (!command || !Object.hasOwn(allowed, command) || [...seen].some(option => !allowed[command].includes(option)))
 		throw new UsageError("Invalid command or option. Run ww --help.");
 	if (command === "config") {
+		if (args[1] === "init") {
+			if (args.length !== 2 || Boolean(parsed.values.global) === Boolean(parsed.values.project))
+				throw new UsageError("Usage: ww config init --global | --project");
+			const target = initConfig(parsed.values.project ? discover().source : undefined);
+			console.error(`Created configuration: ${target}`);
+			return;
+		}
 		if (
 			args.length !== 4 ||
 			args[1] !== "set" ||
 			args[2] !== "cow" ||
 			!["true", "false"].includes(args[3]) ||
-			!parsed.values.global
+			!parsed.values.global ||
+			parsed.values.project
 		)
 			throw new UsageError("Usage: ww config set --global cow <true|false>");
 		console.error(`Updated global configuration: ${setGlobalCow(args[3] === "true")}`);

@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { excluded, globalConfigPath, loadConfig, resolveDestination, setGlobalCow } from "../src/config";
+import { excluded, globalConfigPath, initConfig, loadConfig, resolveDestination, setGlobalCow } from "../src/config";
 
 let lab: string;
 let oldXdg: string | undefined;
@@ -131,4 +131,24 @@ test("a killed setter leaves the original config intact and refuses an unsafe re
 	expect(child.signal).toBe("SIGKILL");
 	expect(readFileSync(globalConfigPath(), "utf8")).toBe(input);
 	expect(() => setGlobalCow(false)).toThrow("busy");
+});
+
+test("initialization never replaces existing configuration files or symbolic links", () => {
+	const target = initConfig();
+	const existing = "# user settings\ncow = false\n";
+	writeFileSync(target, existing);
+	expect(() => initConfig()).toThrow("already exists");
+	expect(readFileSync(target, "utf8")).toBe(existing);
+	rmSync(target);
+	const linked = join(lab, "linked.toml");
+	writeFileSync(linked, existing);
+	symlinkSync(linked, target);
+	expect(() => initConfig()).toThrow("already exists");
+	expect(lstatSync(target).isSymbolicLink()).toBe(true);
+	expect(readFileSync(linked, "utf8")).toBe(existing);
+	rmSync(linked);
+	expect(() => initConfig()).toThrow("already exists");
+	expect(lstatSync(target).isSymbolicLink()).toBe(true);
+	expect(existsSync(linked)).toBe(false);
+	expect(readdirSync(join(lab, "config/ww"))).toEqual(["ww.toml"]);
 });

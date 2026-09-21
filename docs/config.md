@@ -3,9 +3,37 @@
 [Overview](../README.md) · [Create](create.md)
 
 Configure creation destinations, copy mode, and extra-file exclusions through TOML files.
-The CLI setter changes only the global top-level `cow` boolean.
+`config init` creates a commented starter file. The `config set` command changes only the global top-level `cow` boolean.
 
-## Command Syntax
+## Create a Starter Configuration
+
+Create a global starter file from any directory:
+
+```sh
+ww config init --global
+```
+
+Create a project starter file from inside its worktree:
+
+```sh
+ww config init --project
+```
+
+Choose exactly one scope. Missing scope, both scopes, or extra arguments produce a command-line usage error with status `2`.
+Project initialization finds the invoking worktree root, even from a subdirectory or linked worktree.
+It fails outside a supported non-bare repository. An initial commit is not required to initialize configuration.
+
+The starter contains comments and active defaults: the standard destination template, `cow = true`, and `exclude = []`.
+Project scalar defaults therefore override global scalar values. Remove or edit those lines if you want to inherit the global values.
+
+Initialization creates missing parent directories and publishes a complete file without overwriting an existing destination.
+An existing file, directory, or symbolic link causes refusal with status `1`, including a dangling link.
+There is no force option and no editor opens automatically. Existing configuration remains unchanged.
+
+Success prints the created file path on standard error and exits with status `0`. Standard output is empty.
+After initialization, edit the file at the reported location.
+
+## Change the Global Copy Mode
 
 ```sh
 ww config set --global cow <true|false>
