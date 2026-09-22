@@ -19,13 +19,68 @@ Usage:
   ww config set --global cow <true|false>
   ww completions <bash|zsh|fish>
   ww --help
+  ww --help-agent
   ww --version
 
 Use -- before a positional argument that starts with a dash.
+AI agents: Run ww --help-agent and read its instructions before operating worktrees or changing configuration.
 Copy-on-write is strict by default. Configuration: ww.toml and $XDG_CONFIG_HOME/ww/ww.toml.
 Completion supports Bash 5.3+, Zsh 5.9+, and Fish 4.1+. Load the generated definitions explicitly.
 Completion suggests valid command choices and current local Git names. It never fetches or changes directories.
 Fish considers only context through the current token. See README.md for activation and scope limits.
+`;
+
+const agentHelp = `ww --help-agent — operational guide for AI agents
+
+Inspect before changing state:
+  ww list                       Show Git-registered worktrees; output is a human-readable table.
+  ww path <branch>              Print the absolute path for one unique named worktree.
+  git status --short --ignored  Inspect changes and extras in the invoking worktree.
+
+Create:
+  ww create <branch> [--from <ref>]
+  Run inside a non-bare worktree with a commit. Quote branch names and refs as single arguments.
+  A new branch starts at the invoking HEAD unless --from selects another locally available commit.
+  An existing branch must not be checked out elsewhere. Do not combine it with --from.
+  Tracked files come from the selected commit. Staged and unstaged source edits stay in the source.
+  Eligible untracked and ignored extras, including node_modules, come from the invoking worktree.
+  Dependencies are copied, not installed or validated. Symbolic-link targets can remain shared.
+  On success, stdout contains the destination path. Use that path as the next command's working directory.
+  ww does not change your shell directory. It does not fetch refs or initialize submodules.
+
+Remove:
+  ww remove <branch> [--force]
+  Run from another worktree. The branch remains after removal.
+  Inspect the selected target without changing directories (replace BRANCH with its literal name):
+  destination=$(ww path "BRANCH") && git -C "$destination" status --short --ignored
+  CAUTION: --force deletes local contents, including ignored files and uncommitted changes.
+  Inspect the exact target and obtain user authorization for that loss before adding --force.
+  There is no confirmation prompt. Never retry a refused removal with force automatically.
+  Force cannot bypass primary, current, locked, missing, prunable, or ambiguous target protections.
+
+Configuration:
+  ww config init --global
+  ww config init --project
+  ww config set --global cow <true|false>
+  Supply an explicit scope in automation. Bare config init requires an interactive terminal.
+  Initialization refuses existing files. The setter changes persistent global configuration.
+  Global config is $XDG_CONFIG_HOME/ww/ww.toml, or ~/.config/ww/ww.toml when XDG_CONFIG_HOME is unset or empty.
+  Project ww.toml is relative to the invoking worktree root. Project scalar settings override global settings.
+  Copy-on-write is strict by default. A clone failure does not enable regular copies automatically.
+  Obtain approval before changing copy policy. cow=false uses more disk space and does not fix permissions or disk exhaustion.
+
+Failures and output:
+  Exit 0: success. Exit 1: operational, configuration, or safety failure. Exit 2: invalid usage.
+  Keep stderr separate from stdout. Diagnostics, copy notices, and removal confirmations use stderr.
+  After failed creation, inspect registrations with git worktree list.
+  Inspect reported leftovers with git -C "/reported/destination" status --short --ignored.
+  Preserve uncertain contents. Do not recursively delete leftovers or remove branches as automatic recovery.
+
+CLI boundaries:
+  --help, --help-agent, and --version are standalone flags. Subcommand help flags are unsupported.
+  Use -- before dash-prefixed positional arguments. Validation still applies after --.
+  ww completions <bash|zsh|fish> prints shell definitions without editing startup files.
+  Completion only assists input. Treat names as literal data and retain execution-time safety checks.
 `;
 class UsageError extends Error {}
 async function promptConfigScope(): Promise<"global" | "project"> {
@@ -78,6 +133,7 @@ async function main(): Promise<void> {
 					global: { type: "boolean" },
 					project: { type: "boolean" },
 					help: { type: "boolean" },
+					"help-agent": { type: "boolean" },
 					version: { type: "boolean" },
 				},
 			});
@@ -95,6 +151,10 @@ async function main(): Promise<void> {
 	const command = args[0];
 	if (parsed.values.help && args.length === 0 && seen.size === 1) {
 		console.log(help);
+		return;
+	}
+	if (parsed.values["help-agent"] && args.length === 0 && seen.size === 1) {
+		console.log(agentHelp);
 		return;
 	}
 	if (parsed.values.version && args.length === 0 && seen.size === 1) {

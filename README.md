@@ -91,10 +91,12 @@ bun /absolute/path/to/ww/src/cli.ts list
 | `ww config set --global cow <true\|false>` | Persist the global copy mode | [Configuration](docs/config.md) |
 | `ww completions <bash\|zsh\|fish>` | Print completion definitions for one explicit shell | [Shell completion](#shell-completion) |
 | `ww --help` | Show command syntax | This page |
+| `ww --help-agent` | Show non-interactive usage, safety rules, and recovery guidance for AI agents | Run before agent-driven operations |
 | `ww --version` | Show the package version | This page |
 
-Help and version are standalone options. Subcommand-specific `--help` is not supported.
+Help, agent help, and version are standalone options. Subcommand-specific `--help` is not supported.
 Unknown commands, duplicate options, and unexpected arguments fail. `--` ends option parsing but does not bypass branch validation.
+AI agents must run `ww --help-agent` and read its instructions before operating worktrees or changing configuration.
 
 For navigation without a shell integration:
 

@@ -43,7 +43,7 @@ export function complete(words: string[], cursor: number): string[] {
 	if (commandIndex === cursor || (cursor === 0 && commandIndex < 0))
 		return current.startsWith("-")
 			? words.length === 1
-				? ["--help", "--version"]
+				? ["--help", "--help-agent", "--version"]
 				: []
 			: Object.keys(commandOptions);
 	const command = words[commandIndex];
@@ -332,6 +332,7 @@ __ww_complete() {
             config 'Manage configuration'
             completions 'Generate shell completion definitions'
             --help 'Show command help'
+            --help-agent 'Show operational guidance for AI agents'
             --version 'Show the installed version'
         )
     elif [[ \${request[1]} == config && $index == 1 ]]; then

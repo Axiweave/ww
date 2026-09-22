@@ -252,3 +252,28 @@ test("false scope flags and mixed scopes never prompt or create configuration", 
 		expect(existsSync(join(lab, "config/ww/ww.toml"))).toBe(false);
 	}
 });
+
+test("agent help works outside Git and cannot combine with mutation commands", () => {
+	const globalConfig = join(lab, "config/ww/ww.toml");
+	mkdirSync(join(lab, "config/ww"), { recursive: true });
+	writeFileSync(globalConfig, "invalid TOML = [");
+	const help = ww(["--help-agent"], lab);
+	expect(help.status).toBe(0);
+	expect(help.stderr).toBe("");
+	expect(help.stdout).toContain("ww create");
+	expect(help.stdout).toContain("--force");
+	expect(help.stdout).toContain("Exit 2: invalid usage");
+	expect(ww(["--help"], lab).stdout).toContain("--help-agent");
+	for (const args of [
+		["--help-agent", "create"],
+		["--help-agent", "config", "init", "--project"],
+		["--help-agent", "--help-agent"],
+		["--help-agent", "--version"],
+	]) {
+		const result = ww(args, lab);
+		expect(result.status).toBe(2);
+		expect(result.stdout).toBe("");
+	}
+	expect(readFileSync(globalConfig, "utf8")).toBe("invalid TOML = [");
+	expect(existsSync(join(lab, "ww.toml"))).toBe(false);
+});
