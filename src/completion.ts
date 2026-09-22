@@ -300,8 +300,9 @@ const zshCompletion = `if (( ! $+functions[compdef] )); then
     return 1
 fi
 __ww_complete() {
-    local -a request left candidates
-    local prefix whole suffix
+    local -a request left candidates displays
+    local -A descriptions
+    local prefix whole suffix candidate label
     local index=$((CURRENT-2))
     (( index >= 0 )) || return 0
     request=("\${(@Q)words[2,-1]}")
@@ -322,7 +323,37 @@ __ww_complete() {
     (( \${#candidates} )) || return 0
     PREFIX=$prefix
     SUFFIX=$suffix
-    compadd -- "\${candidates[@]}"
+    if (( index == 0 )); then
+        descriptions=(
+            create 'Create a worktree and copy extras'
+            list 'Show registered worktrees'
+            path 'Print a worktree path'
+            remove 'Remove a secondary worktree; retain its branch'
+            config 'Manage configuration'
+            completions 'Generate shell completion definitions'
+            --help 'Show command help'
+            --version 'Show the installed version'
+        )
+    elif [[ \${request[1]} == config && $index == 1 ]]; then
+        descriptions=(init 'Create a starter configuration' set 'Change a configuration value')
+    fi
+    if (( \${request[(ie)--]} >= index+1 )); then
+        descriptions+=(
+            --from 'Create from a local commit ref'
+            --force 'Allow removal of local worktree contents'
+            --global 'Use global configuration'
+            --project 'Use configuration for this project'
+        )
+    fi
+    for candidate in "\${candidates[@]}"; do
+        if [[ -n \${descriptions[$candidate]} ]]; then
+            printf -v label '%-14s -- %s' "$candidate" "\${descriptions[$candidate]}"
+        else
+            label=$candidate
+        fi
+        displays+=("$label")
+    done
+    compadd -l -d displays -- "\${candidates[@]}"
 }
 compdef __ww_complete ww
 `;

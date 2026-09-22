@@ -145,6 +145,10 @@ Load the definitions after your existing `compinit` setup:
 source <(ww completions zsh)
 ```
 
+Zsh displays commands and options as descriptive rows. Suggestions still insert only the command, option, or literal Git name.
+Your existing Zsh setup controls menu navigation. The definitions do not change key bindings or install a dropdown widget.
+For persistent activation, ensure Bun's global bin directory is on `PATH` before the source line.
+
 For an isolated session without an existing completion setup, run `autoload -Uz compinit; compinit -D -i` yourself first.
 The generated definitions never run `compinit` or write a completion dump.
 For persistence, add the source line once to `~/.zshrc`, after its existing completion initialization.
