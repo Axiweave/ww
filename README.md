@@ -89,6 +89,7 @@ bun /absolute/path/to/ww/src/cli.ts list
 | `ww config init --global` | Create a commented global configuration | [Configuration](docs/config.md#create-a-starter-configuration) |
 | `ww config init --project` | Create a commented configuration at the invoking worktree root | [Configuration](docs/config.md#create-a-starter-configuration) |
 | `ww config set --global cow <true\|false>` | Persist the global copy mode | [Configuration](docs/config.md) |
+| `ww completions <bash\|zsh\|fish>` | Print completion definitions for one explicit shell | [Shell completion](#shell-completion) |
 | `ww --help` | Show command syntax | This page |
 | `ww --version` | Show the package version | This page |
 
@@ -100,6 +101,125 @@ For navigation without a shell integration:
 ```sh
 destination="$(ww path feature/auth)" && cd "$destination"
 ```
+
+## Shell Completion
+
+Install the `ww` executable on `PATH` before activation. Completion calls that executable, not the source-only `ww` function above.
+Generation works outside Git. It prints definitions without installing them, editing profiles, or reading creation configuration.
+Completion does not initialize `ww.toml`, replace `ww`, or change the shell directory.
+
+### Bash 5.3 or newer
+
+On macOS, use an installed modern Bash, such as `/opt/homebrew/bin/bash`. The system `/bin/bash` 3.2 is unsupported.
+
+```bash
+/opt/homebrew/bin/bash --version
+```
+
+In the selected Bash session, load completion:
+
+```bash
+source <(ww completions bash)
+```
+
+For persistence, add that line once to the selected Bash's `~/.bashrc`.
+If a login shell does not already read `.bashrc`, add the appropriate source line to its existing login setup.
+Preserve existing startup contents. Remove only the added activation line to stop future activation.
+
+Remove completion from the current session:
+
+```bash
+complete -r ww
+unset -f __ww_complete
+```
+
+### Zsh 5.9 or newer
+
+```zsh
+/bin/zsh --version
+```
+
+Load the definitions after your existing `compinit` setup:
+
+```zsh
+source <(ww completions zsh)
+```
+
+For an isolated session without an existing completion setup, run `autoload -Uz compinit; compinit -D -i` yourself first.
+The generated definitions never run `compinit` or write a completion dump.
+For persistence, add the source line once to `~/.zshrc`, after its existing completion initialization.
+Remove only that source line to stop future activation. Keep shared initialization intact.
+
+Remove completion from the current session:
+
+```zsh
+compdef -d ww
+unfunction __ww_complete
+```
+
+### Fish 4.1 or newer
+
+```fish
+/opt/homebrew/bin/fish --version
+ww completions fish | source
+```
+
+For persistence, save `ww completions fish` output as `$__fish_config_dir/completions/ww.fish`.
+Create the `completions` directory if needed. If `ww.fish` already exists, preserve its contents and merge the definition manually.
+Fish loads this file automatically when needed. Regenerate your saved definition after a `ww` update.
+To stop persistence, remove only the definition you added, or remove the file if it contains only that definition.
+
+Remove completion from the current session:
+
+```fish
+complete --command ww --erase
+functions --erase __ww_complete
+```
+
+Start a fresh shell after persistent removal. Repeated activation replaces only `ww` completion and leaves unrelated commands unchanged.
+
+### Command discovery
+
+Push Tab after a partial word in these examples:
+
+```text
+ww conf<Tab>                         → config
+ww config init --g<Tab>              → --global
+ww config set --global c<Tab>        → cow
+ww config set --global cow f<Tab>    → false
+ww completions zs<Tab>              → zsh
+```
+
+Completion suppresses duplicate options and conflicting `config init` scopes. It does not advertise subcommand `--help` flags.
+After `--`, dash-prefixed words are positionals, not options. A pending `--from` value remains a ref position, even with a dash prefix.
+Static candidates remain available outside Git and with malformed `ww.toml` files.
+
+Bash and Zsh consider later arguments and preserve a matching suffix when the cursor is inside a word.
+Fish's native callback omits later arguments and uses the end of the current token as its cursor.
+Fish therefore suppresses conflicts only in the context its callback exposes. Completion does not change that native behavior.
+
+### Git-aware candidates
+
+`ww create` suggests local branches that no registered worktree has checked out, unless the visible context contains `--from`.
+New branch names remain free-form. Both `--from ref` and `--from=ref` complete locally available commit refs and valid `HEAD`.
+Source refs include local branches, remote-tracking refs, and commit-resolving tags. Completion never fetches missing objects.
+
+When a branch and tag share `shared`, source completion can offer `heads/shared` and `tags/shared`.
+Creation and worktree selectors still use the literal branch name `shared`, not those source-ref spellings.
+
+`ww path` includes unique named registrations, including externally created worktrees.
+`ww remove` further excludes primary, current, locked, missing, and prunable worktrees. Detached and ambiguous registrations have no selectable name.
+Completion does not inspect dirty contents. The normal removal command still enforces content safety and `--force`.
+
+Each request reads current Git state from the invoking worktree. Unavailable information produces quiet omissions, not cached names or filename suggestions.
+A failed ref enumeration can omit its source-ref candidates while an independently valid `HEAD` remains available.
+Completion does not promise that a later command will succeed after repository state changes.
+Accepting a candidate only edits the command line. Existing execution checks still apply when you run it.
+Definitions register the installed command named `ww`. Custom executable aliases require their own shell setup.
+
+Completion preserves suggested Git names as literal arguments. The adapters do not evaluate input or candidate text.
+Explicitly typed command substitutions retain native shell behavior. Zsh's default Tab widget can execute them before the `ww` adapter runs.
+No widget wrapper or key-binding change intercepts that behavior.
 
 ## Configuration
 

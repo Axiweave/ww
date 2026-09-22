@@ -6,6 +6,7 @@ import { globalConfigPath, initConfig, loadConfig, setGlobalCow } from "./config
 import { discover } from "./git";
 import { createWorktree, removeWorktree, selectWorktree } from "./worktree";
 import { version } from "../package.json";
+import { commandOptions, complete, completionScript } from "./completion";
 
 const help = `ww — local Git worktrees with independent extras
 
@@ -16,11 +17,15 @@ Usage:
   ww remove <branch> [--force]
   ww config init [--global | --project]
   ww config set --global cow <true|false>
+  ww completions <bash|zsh|fish>
   ww --help
   ww --version
 
 Use -- before a positional argument that starts with a dash.
 Copy-on-write is strict by default. Configuration: ww.toml and $XDG_CONFIG_HOME/ww/ww.toml.
+Completion supports Bash 5.3+, Zsh 5.9+, and Fish 4.1+. Load the generated definitions explicitly.
+Completion suggests valid command choices and current local Git names. It never fetches or changes directories.
+Fish considers only context through the current token. See README.md for activation and scope limits.
 `;
 class UsageError extends Error {}
 async function promptConfigScope(): Promise<"global" | "project"> {
@@ -53,6 +58,13 @@ async function promptConfigScope(): Promise<"global" | "project"> {
 	}
 }
 async function main(): Promise<void> {
+	const request = process.argv.slice(2);
+	if (request[0] === "__complete") {
+		if (!/^\d+$/.test(request[1] ?? "") || request[2] !== "--") return;
+		const candidates = complete(request.slice(3), Number(request[1]));
+		if (candidates.length) process.stdout.write(`${candidates.join("\n")}\n`);
+		return;
+	}
 	const parsed = (() => {
 		try {
 			return parseArgs({
@@ -89,15 +101,15 @@ async function main(): Promise<void> {
 		console.log(version);
 		return;
 	}
-	const allowed: Record<string, string[]> = {
-		create: ["from"],
-		list: [],
-		path: [],
-		remove: ["force"],
-		config: ["global", "project"],
-	};
+	const allowed = commandOptions;
 	if (!command || !Object.hasOwn(allowed, command) || [...seen].some(option => !allowed[command].includes(option)))
 		throw new UsageError("Invalid command or option. Run ww --help.");
+	if (command === "completions") {
+		const script = args.length === 2 ? completionScript(args[1]) : undefined;
+		if (script === undefined) throw new UsageError("Usage: ww completions <bash|zsh|fish>");
+		process.stdout.write(script);
+		return;
+	}
 	if (command === "config") {
 		if (args[1] === "init") {
 			const global = seen.has("global"),
@@ -152,6 +164,12 @@ async function main(): Promise<void> {
 try {
 	await main();
 } catch (error) {
-	console.error(error instanceof Error ? error.message : String(error));
+	console.error(
+		error instanceof UsageError && process.argv[2] === "completions"
+			? "Usage: ww completions <bash|zsh|fish>"
+			: error instanceof Error
+				? error.message
+				: String(error),
+	);
 	process.exitCode = error instanceof UsageError ? 2 : 1;
 }
