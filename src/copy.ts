@@ -50,12 +50,27 @@ export function cleanOwned(root: string, ledger: Ledger): boolean {
 	}
 	return true;
 }
+/** Every ancestor directory of the index paths, so prefix checks cost one lookup. */
+function directories(entries: { path: string }[]): Set<string> {
+	const dirs = new Set<string>();
+	for (const { path } of entries)
+		for (let i = path.lastIndexOf("/"); i > 0; i = path.lastIndexOf("/", i - 1)) {
+			const dir = path.slice(0, i);
+			if (dirs.has(dir)) break;
+			dirs.add(dir);
+		}
+	return dirs;
+}
 export function copyExtras(source: string, dest: string, config: EffectiveConfig, ledger: Ledger): void {
 	const sourceIndex = indexEntries(source);
 	const targetIndex = indexEntries(dest);
 	const tracked = new Set(sourceIndex.map(e => e.path));
+	const trackedDirs = directories(sourceIndex);
 	const gitlinks = [...sourceIndex, ...targetIndex].filter(e => e.mode === "160000").map(e => e.path);
 	const targets = new Set(targetIndex.map(e => e.path));
+	const targetDirs = directories(targetIndex);
+	const destRoot = resolve(dest);
+	const readyDirs = new Set<string>();
 	const skipped = new Set<string>();
 	// Git's untracked listing omits FIFOs and sockets. Inspect the tree, then subtract its index.
 	const candidates = readdirSync(source);
@@ -66,7 +81,7 @@ export function copyExtras(source: string, dest: string, config: EffectiveConfig
 		}
 	}
 	function ensureDirectory(path: string): void {
-		if (path === dest) return;
+		if (path === dest || readyDirs.has(path)) return;
 		ensureDirectory(dirname(path));
 		try {
 			if (!lstatSync(path).isDirectory()) throw new Error(`Destination path is not a directory: ${path}`);
@@ -75,6 +90,7 @@ export function copyExtras(source: string, dest: string, config: EffectiveConfig
 			mkdirSync(path);
 			ledger.set(path, fingerprint(path));
 		}
+		readyDirs.add(path);
 	}
 	function copy(rel: string): void {
 		if (!rel || rel.split("/").includes("..") || rel.startsWith("/")) throw new Error(`Unsafe extra path: ${rel}`);
@@ -85,10 +101,11 @@ export function copyExtras(source: string, dest: string, config: EffectiveConfig
 		}
 		const from = join(source, rel),
 			to = join(dest, rel);
-		if (resolve(from) === resolve(dest) || resolve(from).startsWith(`${resolve(dest)}/`)) return;
+		if (resolve(from) === destRoot || resolve(from).startsWith(`${destRoot}/`)) return;
+		// Tracked paths are never extras, whatever their type. Skip them before any filesystem call.
+		if (tracked.has(rel)) return;
 		const stat = lstatSync(from);
 		if (excluded(rel, stat.isDirectory(), config.exclude)) return;
-		if (tracked.has(rel)) return;
 		if (stat.isDirectory()) {
 			const names = readdirSync(from);
 			if (
@@ -98,11 +115,11 @@ export function copyExtras(source: string, dest: string, config: EffectiveConfig
 				skip(rel);
 				return;
 			}
-			if (names.length === 0 && !sourceIndex.some(e => e.path.startsWith(`${rel}/`))) ensureDirectory(to);
+			if (names.length === 0 && !trackedDirs.has(rel)) ensureDirectory(to);
 			for (const name of names) copy(`${rel}/${name}`);
 			return;
 		}
-		if (targets.has(rel) || targetIndex.some(e => e.path.startsWith(`${rel}/`)))
+		if (targets.has(rel) || targetDirs.has(rel))
 			throw new Error(`Extra conflicts with tracked path: ${rel}`);
 		ensureDirectory(dirname(to));
 		const before = fingerprint(from);

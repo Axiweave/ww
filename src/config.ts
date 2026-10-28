@@ -49,18 +49,26 @@ export function validatePattern(pattern: string): void {
 	)
 		throw new Error(`Unsupported copy exclusion: ${pattern}`);
 }
+const patternCache = new Map<string, RegExp>();
+function patternRegex(pattern: string): RegExp {
+	let compiled = patternCache.get(pattern);
+	if (compiled) return compiled;
+	validatePattern(pattern);
+	const parts = pattern.replace(/\/$/, "").split("/");
+	let regex = "^";
+	for (let i = 0; i < parts.length; i++) {
+		const part = parts[i];
+		if (part === "**") regex += i === parts.length - 1 ? ".*" : "(?:[^/]+/)*";
+		else regex += part.replace(/[.+^$()|\\]/g, "\\$&").replace(/\*/g, "[^/]*") + (i < parts.length - 1 ? "/" : "");
+	}
+	compiled = new RegExp(`${regex}$`);
+	patternCache.set(pattern, compiled);
+	return compiled;
+}
 export function excluded(path: string, directory: boolean, patterns: string[]): boolean {
 	return patterns.some(pattern => {
-		validatePattern(pattern);
-		if (pattern.endsWith("/") && !directory) return false;
-		const parts = pattern.replace(/\/$/, "").split("/");
-		let regex = "^";
-		for (let i = 0; i < parts.length; i++) {
-			const part = parts[i];
-			if (part === "**") regex += i === parts.length - 1 ? ".*" : "(?:[^/]+/)*";
-			else regex += part.replace(/[.+^$()|\\]/g, "\\$&").replace(/\*/g, "[^/]*") + (i < parts.length - 1 ? "/" : "");
-		}
-		return new RegExp(`${regex}$`).test(path);
+		const regex = patternRegex(pattern);
+		return (directory || !pattern.endsWith("/")) && regex.test(path);
 	});
 }
 export function loadConfig(sourceRoot?: string): EffectiveConfig {
