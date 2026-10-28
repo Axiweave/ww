@@ -277,6 +277,7 @@ This prototype does not provide automatic navigation, merge/rebase workflows, re
 
 Diagnostics use standard error. `create` and `path` print paths on standard output; `list` prints a human-readable table.
 The configuration setter and removal command report success on standard error.
+Set `WW_TRACE=1` to print the duration of each Git command and `create` phase on standard error.
 
 | Status | Meaning |
 | --- | --- |

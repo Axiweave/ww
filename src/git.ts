@@ -14,6 +14,17 @@ export type Worktree = {
 };
 export type Repository = { root: string; source: string; commonDir: string; head: string; worktrees: Worktree[] };
 
+const tracing = !!process.env.WW_TRACE;
+/** Runs fn; with WW_TRACE set, logs its wall time to stderr. */
+export function timed<T>(label: string, fn: () => T): T {
+	if (!tracing) return fn();
+	const start = performance.now();
+	try {
+		return fn();
+	} finally {
+		console.error(`[ww] ${(performance.now() - start).toFixed(0).padStart(7)}ms ${label}`);
+	}
+}
 export function gitResult(cwd: string, args: string[]) {
 	const env = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
 	for (const key of [
@@ -26,7 +37,9 @@ export function gitResult(cwd: string, args: string[]) {
 		"GIT_PREFIX",
 	])
 		delete env[key as keyof typeof env];
-	const result = spawnSync("git", args, { cwd, env, encoding: "utf8", maxBuffer: 128 * 1024 * 1024 });
+	const result = timed(`git ${args.join(" ")}`, () =>
+		spawnSync("git", args, { cwd, env, encoding: "utf8", maxBuffer: 128 * 1024 * 1024 }),
+	);
 	if (result.error) throw result.error;
 	return { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }

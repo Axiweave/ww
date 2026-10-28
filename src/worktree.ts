@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmdirSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
-import { canonical, discover, git, gitResult, indexEntries } from "./git";
+import { canonical, discover, git, gitResult, indexEntries, timed } from "./git";
 import type { Repository, Worktree } from "./git";
 import { resolveDestination } from "./config";
 import type { EffectiveConfig } from "./config";
@@ -86,23 +86,24 @@ export function createWorktree(
 		)
 			throw new Error("Checkout changed concurrently. Destination is preserved for inspection.");
 		// Only Git's checkout paths are ours. Never adopt untracked files created by hooks or other actors.
-		for (const rel of [".git", ...indexEntries(dest).map(entry => entry.path)]) {
-			let path = join(dest, rel);
-			while (path !== dest) {
-				try {
-					ledger.set(path, fingerprint(path));
-				} catch (error) {
-					if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		timed("record checkout ledger", () => {
+			for (const rel of [".git", ...indexEntries(dest).map(entry => entry.path)]) {
+				// Stop at the first recorded ancestor: its own ancestors are recorded already.
+				for (let path = join(dest, rel); path !== dest && !ledger.has(path); path = dirname(path)) {
+					try {
+						ledger.set(path, fingerprint(path));
+					} catch (error) {
+						if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+					}
 				}
-				path = dirname(path);
 			}
-		}
+		});
 		if (git(repo.source, ["status", "--porcelain", "--untracked-files=no", "--ignore-submodules=none"]).length)
 			console.error("Tracked source changes remain in the source and were not copied.");
 		console.error(
 			config.cow ? "Copy mode: strict copy-on-write." : "Copy mode: regular copies; copy-on-write is disabled.",
 		);
-		copyExtras(repo.source, dest, config, ledger);
+		timed("copy extras", () => copyExtras(repo.source, dest, config, ledger));
 		return dest;
 	} catch (error) {
 		let cleaned = false;
