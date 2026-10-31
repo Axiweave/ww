@@ -29,6 +29,25 @@ Do not install or upgrade ww without authorization.
 For creation, use the successful stdout path as the working directory for subsequent work.
 The command does not change the shell directory or transfer tracked source edits.
 
+## Check extras that other worktrees have
+
+ww copies extras only from the invoking worktree.
+Other worktrees can hold local files that the new worktree does not get, for example `.env.llm` or `.omp/`.
+After a successful creation, list untracked and ignored entries in sibling worktrees that are missing from the new worktree:
+
+```sh
+new="/destination/from/stdout"
+git -C "$new" worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r wt; do
+  [ "$wt" = "$new" ] && continue
+  git -C "$wt" status --short --ignored 2>/dev/null | sed -n -e 's/^?? //p' -e 's/^!! //p' |
+    while IFS= read -r p; do [ -e "$new/${p%/}" ] || printf '%s\t%s\n' "$wt" "$p"; done
+done
+```
+
+1. Ignore build output and caches, for example `target/`, `dist/`, and `.cache/`.
+2. Report the remaining entries to the user with their source worktree, mainly env files, secrets, and agent or editor configuration.
+3. Do not copy them without the user's approval. When approved, use `cp -a` from the named source.
+
 ## Protect local work
 
 Before removal, inspect the exact target as instructed by `ww --help-agent`.
