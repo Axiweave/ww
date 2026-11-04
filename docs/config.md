@@ -199,7 +199,8 @@ symlink = [".omp/AGENTS.md", "notes/"]
 - `copy.exclude` wins over `copy.symlink`.
 - When the primary worktree has no entry for a matched path, `ww` skips it silently. It creates no file, link, or parent directory.
 - When a matched primary link is dangling, `ww` skips it and reports `Skipped dangling link: <path>`.
-- A matched directory becomes one link. Exception: the directory has tracked paths in the primary or new checkout, or contains a nested repository. Then `ww` traverses it as for copies and reports `Not linked, contains tracked paths: <path>` or `Not linked, contains a nested repository: <path>`.
+- A matched directory becomes one link, also when it contains nested repositories such as reference clones. Exception: the directory has tracked paths in the primary or new checkout. Then `ww` traverses it as for copies, skips nested repositories inside it, and reports `Not linked, contains tracked paths: <path>`.
+- A linked directory with nested repositories shares the primary clones. A Git command inside the link, for example `git clean -fdx` or `git reset --hard`, changes the primary clone.
 - Each created link is reported as `Linked: <path>` on standard error. Standard output still contains only the destination path.
 - Links do not depend on `cow`. Strict copy-on-write does not fail because of a link.
 - If `ww` cannot create a link, creation fails with `Cannot link <path>: <error>` and rolls back. `ww` does not copy the entry instead.

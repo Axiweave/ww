@@ -269,7 +269,7 @@ test("link rollback, link failures, and removal never change primary targets", (
 	expect(readFileSync(target, "utf8")).toBe("primary");
 });
 
-test("directory patterns link whole directories unless tracked paths or nested repositories need traversal", () => {
+test("directory patterns link whole directories, including nested repositories, unless tracked paths need traversal", () => {
 	const root = realpathSync(repo);
 	mkdirSync(join(repo, "notes"));
 	writeFileSync(join(repo, "notes/a"), "a");
@@ -279,6 +279,8 @@ test("directory patterns link whole directories unless tracked paths or nested r
 	writeFileSync(join(repo, "docs/a"), "untracked");
 	mkdirSync(join(repo, "vendor/lib"), { recursive: true });
 	git(join(repo, "vendor/lib"), ["init"]);
+	mkdirSync(join(repo, "docs/clone"));
+	git(join(repo, "docs/clone"), ["init"]);
 	mkdirSync(join(repo, "skip"));
 	writeFileSync(join(repo, "skip/x"), "x");
 	const dirConfig = { ...config, exclude: ["skip/"], symlink: ["notes/", "docs/", "vendor/", "skip/"] };
@@ -292,8 +294,13 @@ test("directory patterns link whole directories unless tracked paths or nested r
 	expect(lstatSync(join(dest, "docs")).isDirectory()).toBe(true);
 	expect(lstatSync(join(dest, "docs/a")).isFile()).toBe(true);
 	expect(log.split("\n").filter(line => line === "Not linked, contains tracked paths: docs")).toHaveLength(1);
-	expect(log).toContain("Not linked, contains a nested repository: vendor");
-	expect(log).toContain("Skipped nested Git path: vendor/lib");
+	// A linked directory shares the primary clones. Traversal still skips nested repositories.
+	expect(readlinkSync(join(dest, "vendor"))).toBe(join(root, "vendor"));
+	expect(existsSync(join(dest, "vendor/lib/.git"))).toBe(true);
+	expect(log).toContain("Linked: vendor");
+	expect(log).not.toContain("Skipped nested Git path: vendor");
+	expect(log).toContain("Skipped nested Git path: docs/clone");
+	expect(() => lstatSync(join(dest, "docs/clone"))).toThrow("ENOENT");
 	expect(() => lstatSync(join(dest, "skip"))).toThrow("ENOENT");
 	// In `dest`, `notes` is a link. The `notes/` pattern still matches it, because matching uses the primary entry.
 	let chained = "";
@@ -301,6 +308,9 @@ test("directory patterns link whole directories unless tracked paths or nested r
 		chained = createWorktree(discover(dest), "chained", undefined, dirConfig);
 	});
 	expect(readlinkSync(join(chained, "notes"))).toBe(join(root, "notes"));
+	removeWorktree(discover(repo), "chained", true);
+	removeWorktree(discover(repo), "dirs", true);
+	expect(existsSync(join(repo, "vendor/lib/.git"))).toBe(true);
 });
 
 test("linked worktrees on other commits get the primary directory decision", () => {

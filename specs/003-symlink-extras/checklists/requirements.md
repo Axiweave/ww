@@ -37,4 +37,5 @@
 - The spec adds the missing-source rule (FR-016) from the maintainer: skip the entry. Do not create an empty file, a ghost link, or an empty parent directory.
 - Status uses the triage role `ready-for-agent`, as `docs/agents/issue-tracker.md` requires.
 - Clarify session 2026-11-04: Links target the primary worktree (FR-004, FR-005, FR-019, SC-007). Removal of a worktree with links still requires `--force` (FR-020).
+- Clarify after implementation: a matched directory with nested repositories now links (FR-007, FR-009, US2 scenario 3). The nested-repository exception came from copy behavior and does not apply to links.
 - Analysis remediation 2026-11-04: FR-007 decides only from the primary worktree and the new checkout (I1). The destination-conflict edge case is split into file and directory cases (I2). Nested-repository reports in the primary walk are limited (I3). FR-021 covers link creation failure (C1). No accepted requirement or user decision changed.

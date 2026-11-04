@@ -62,14 +62,6 @@ function directories(entries: { path: string }[]): Set<string> {
 		}
 	return dirs;
 }
-/** A worktree root or a bare repository directory, so nested repositories stay out of extras. */
-function isRepo(names: string[]): boolean {
-	return names.includes(".git") || (names.includes("HEAD") && names.includes("objects") && names.includes("refs"));
-}
-function nestedRepo(dir: string): boolean {
-	const entries = readdirSync(dir, { withFileTypes: true });
-	return isRepo(entries.map(e => e.name)) || entries.some(e => e.isDirectory() && nestedRepo(join(dir, e.name)));
-}
 /**
  * Copies the extras of `source` into `dest`. Entries that match `copy.symlink` become links to the
  * entry of the same path in `primary`, never copies, whichever worktree runs the creation.
@@ -113,7 +105,7 @@ export function copyExtras(
 	 * primary entry, so a link to a primary directory still matches `dir/`. When the primary entry is
 	 * missing, the invoking entry type decides the match. It reads only the primary worktree and the new checkout.
 	 */
-	function linkable(rel: string, directory: boolean): "missing" | "link" | "tracked" | "nested" | undefined {
+	function linkable(rel: string, directory: boolean): "missing" | "link" | "tracked" | undefined {
 		// A directory test matches a superset of patterns, so it is a cheap prefilter before the lstat.
 		if (!config.symlink.length || !excluded(rel, true, config.symlink)) return undefined;
 		let stat;
@@ -124,9 +116,8 @@ export function copyExtras(
 			return excluded(rel, directory, config.symlink) ? "missing" : undefined;
 		}
 		if (!excluded(rel, stat.isDirectory(), config.symlink)) return undefined;
-		if (!stat.isDirectory()) return "link";
-		if (primaryDirs.has(rel) || targetDirs.has(rel)) return "tracked";
-		return nestedRepo(join(primary, rel)) ? "nested" : "link";
+		// A link never hides checkout content. Nested repositories may be linked: the link shares the primary clone.
+		return stat.isDirectory() && (primaryDirs.has(rel) || targetDirs.has(rel)) ? "tracked" : "link";
 	}
 	function link(rel: string, from: string, to: string, isLink: boolean): void {
 		if (targets.has(rel) || targetDirs.has(rel)) throw new Error(`Extra conflicts with tracked path: ${rel}`);
@@ -181,16 +172,16 @@ export function copyExtras(
 					if (linking) link(rel, from, to, stat.isSymbolicLink());
 					return;
 				}
-				if (linking)
-					console.error(
-						`Not linked, contains ${decision === "tracked" ? "tracked paths" : "a nested repository"}: ${rel}`,
-					);
+				if (linking) console.error(`Not linked, contains tracked paths: ${rel}`);
 				if (!stat.isDirectory()) return;
 				inside = true;
 			}
 			if (stat.isDirectory()) {
 				const names = readdirSync(from);
-				if (isRepo(names)) {
+				if (
+					names.includes(".git") ||
+					(names.includes("HEAD") && names.includes("objects") && names.includes("refs"))
+				) {
 					if (copying || inside) skip(rel);
 					return;
 				}

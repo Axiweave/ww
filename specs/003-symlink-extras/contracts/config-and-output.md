@@ -35,7 +35,6 @@ Stderr gains these lines, one per path, in walk order:
 | `Linked: <rel>` | A link was created |
 | `Skipped dangling link: <rel>` | The matched primary entry is a symbolic link that does not resolve |
 | `Not linked, contains tracked paths: <rel>` | Matched directory with tracked paths in the primary or new checkout index. Printed once per directory. |
-| `Not linked, contains a nested repository: <rel>` | Matched directory that contains a nested repository in the primary worktree. Printed once per directory. |
 | `Skipped nested Git path: <rel>` | Existing line. When creation runs from a linked worktree, the primary walk prints it only inside a matched directory that it traverses. |
 
 A pattern that matches no entry prints nothing.

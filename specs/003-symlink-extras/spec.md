@@ -15,6 +15,7 @@ Status: ready-for-agent
 - Q: Which worktree should the new links point to? → A: Always the primary worktree.
 - Q: Should `ww remove` skip `--force` when the only untracked entries are `copy.symlink` links? → A: No. Links count as untracked entries, and removal still requires `--force`.
 - Q: How should the documentation cover `copy.symlink`? → A: `docs/config.md` has the full description. `docs/create.md`, `--help-agent`, and the README give a short summary that points to it.
+- Q: Can a matched directory that contains nested repositories, such as reference clones in `refs/`, become a link? → A: Yes. The link shares the primary clones. Only tracked paths prevent a directory link.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -52,8 +53,9 @@ The file must appear in the new worktree.
 **Acceptance Scenarios**:
 
 1. **Given** an untracked directory in the primary worktree that a `copy.symlink` pattern matches, **When** I create a worktree, **Then** the new worktree contains one symbolic link to that directory, and `ww` does not traverse into it.
-2. **Given** a matched directory that contains tracked paths or a nested repository, **When** I create a worktree, **Then** `ww` does not link the directory, and standard error reports the directory and the reason.
-   `ww` traverses the directory as before. Tracked checkout content and nested-repository protections stay intact.
+2. **Given** a matched directory that contains tracked paths, **When** I create a worktree, **Then** `ww` does not link the directory, and standard error reports the directory and the reason.
+   `ww` traverses the directory as before. Tracked checkout content stays intact.
+3. **Given** a matched directory that contains nested repositories, for example reference clones, **When** I create a worktree, **Then** the new worktree contains one link to that directory, and all worktrees share the primary clones.
 
 ---
 
@@ -80,7 +82,7 @@ Create a worktree and verify that both paths are links.
 - **Matched primary entry is a symbolic link**: The new link holds the absolute path that the primary link names, resolved against the directory of that link. A relative link such as `../shared/AGENTS.md` therefore stays correct in the new worktree. The new worktree never gets a chain of links.
 - **Matched primary entry is a dangling symbolic link**: `ww` skips the entry and reports it on standard error. The new worktree gets no ghost link.
 - **Pattern matches a tracked path**: The pattern has no effect. Tracked checkout content comes from the selected commit only.
-- **Protected entries**: Git metadata, nested repositories, and submodule contents stay protected. A symlink pattern cannot link them or a directory that contains them. When creation runs from a linked worktree, `ww` reports nested repositories of the primary worktree only inside matched directories, because other primary entries are never copied.
+- **Protected entries**: Git metadata and submodule contents stay protected. A symlink pattern cannot link them. A matched directory that contains nested repositories becomes one link, so every worktree shares the primary clones. A Git command that runs inside such a link, for example `git clean -fdx` or `git reset --hard`, changes the primary clone. When `ww` traverses a directory, it still skips nested repositories, as for copies. When creation runs from a linked worktree, `ww` reports nested repositories of the primary worktree only inside traversed matched directories, because other primary entries are never copied.
 - **Destination conflict for a file**: A matched file or symbolic link whose destination path conflicts with a tracked path fails creation, as for copied extras.
 - **Destination conflict for a directory**: A matched directory that has tracked paths in the new checkout is not linked. `ww` traverses it and reports it, as FR-007 and FR-018 define.
 - **Primary and invoking worktrees on different commits**: The decision to link or traverse a matched directory depends only on the primary worktree and the new checkout. Both worktrees therefore get the same decision, and creation never links over a directory that it already copied.
@@ -100,9 +102,9 @@ Create a worktree and verify that both paths are links.
 - **FR-004**: During creation, `ww` MUST match `copy.symlink` patterns against untracked and ignored entries of the primary worktree, and MUST create a symbolic link in the new worktree for each match. This applies when `ww create` runs from the primary worktree or from a linked worktree.
 - **FR-005**: For a matched regular file or directory, the link MUST hold the absolute path of that entry in the primary worktree.
 - **FR-006**: For a matched symbolic link, the new link MUST hold the fully resolved absolute path of its target, with relative text and every link in the chain resolved. `ww` MUST NOT copy relative link text verbatim.
-- **FR-007**: When a pattern matches a directory, `ww` MUST link the directory as one entry and MUST NOT traverse it. Exception: if the primary worktree index or the new checkout index has tracked paths below it, or its subtree in the primary worktree contains a nested repository, `ww` MUST NOT link it and MUST traverse it as before. This decision MUST depend only on the primary worktree and the new checkout, so it is the same when `ww create` runs from a linked worktree.
+- **FR-007**: When a pattern matches a directory, `ww` MUST link the directory as one entry and MUST NOT traverse it. This applies also when the directory contains nested repositories. Exception: if the primary worktree index or the new checkout index has tracked paths below it, `ww` MUST NOT link it and MUST traverse it as before. This decision MUST depend only on the primary worktree and the new checkout, so it is the same when `ww create` runs from a linked worktree.
 - **FR-008**: An exclusion match MUST take precedence over a `copy.symlink` match.
-- **FR-009**: `copy.symlink` patterns MUST NOT affect tracked checkout content, Git metadata, nested repositories, or submodule contents.
+- **FR-009**: `copy.symlink` patterns MUST NOT affect tracked checkout content, Git metadata, or submodule contents. A traversed directory MUST keep skipping nested repositories.
 - **FR-010**: Linked entries MUST NOT depend on the copy mode. Strict copy-on-write MUST NOT fail because of a linked entry.
 - **FR-011**: Creation MUST refuse to overwrite an existing destination entry and MUST refuse to write through a destination symbolic link, as for copied extras.
 - **FR-012**: A creation failure MUST remove only the links that `ww` created, and MUST NOT change any link target.

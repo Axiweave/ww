@@ -27,7 +27,7 @@ No reference project supplies this behavior. All decisions come from the current
   1. `lstat(join(primary, rel))` fails with `ENOENT`: result **missing**. Skip, with no report (FR-016).
   2. The primary entry is not a directory: result **link** (a file or symbolic link, see R2).
   3. `primaryDirs.has(rel)` (primary index) or `targetDirs.has(rel)` (new checkout index): result **traverse, tracked paths**.
-  4. `nestedRepo(join(primary, rel))`: result **traverse, nested repository**. The check uses the existing `.git` or `HEAD`+`objects`+`refs` test, applied recursively without following links.
+  4. Removed. An earlier draft returned **traverse, nested repository** for a subtree with a nested repository. That protection exists for copies, because a copy would duplicate `.git` data. A link copies nothing, so the maintainer chose to allow it (spec clarification). Reference clones in `refs/` are the use case.
   5. Otherwise: result **link** (a directory).
 
   Both walks call `linkable` for every `copy.symlink` match:
@@ -38,7 +38,7 @@ No reference project supplies this behavior. All decisions come from the current
   - The invoking walk copies a directory that the primary walk then links. This failed with `EEXIST`.
   - The invoking walk skips a directory that the primary walk only traverses. This dropped its untracked files with no message.
 
-  Condition 3 with `targetDirs` prevents a link from replacing tracked checkout content in the new worktree. Condition 4 keeps the nested-repository protection (FR-009). Only the primary walk prints the report, so each directory is reported once.
+  Condition 3 with `targetDirs` prevents a link from replacing tracked checkout content in the new worktree. A linked directory with nested repositories shares the primary clones: a Git command inside the link changes the primary clone. Only the primary walk prints the report, so each directory is reported once.
 - **Alternatives considered**:
   - Fail creation on a directory with tracked content. Rejected: the spec requires traversal and a report.
   - Decide per walked root with its own index. Rejected: the two walks can disagree when commits differ (analysis finding I1).
@@ -81,7 +81,6 @@ No reference project supplies this behavior. All decisions come from the current
   - `Linked: <rel>`
   - `Skipped dangling link: <rel>`
   - `Not linked, contains tracked paths: <rel>`
-  - `Not linked, contains a nested repository: <rel>`
 
   A pattern that matches nothing prints nothing (FR-016).
 - **Rationale**: This matches the existing `Skipped nested Git path: <rel>` style. Stdout stays the destination path only.

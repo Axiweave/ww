@@ -147,6 +147,14 @@ No setup is necessary. The project, its dependencies, and its tools already exis
 - [X] T019 Run the `check` and `test` scripts from package.json (`bun run check`, `bun test ./test`).
 - [X] T020 Run specs/003-symlink-extras/quickstart.md scenarios 1 to 9 against `bun src/cli.ts` in a temporary directory, and record the results.
 
+## Phase 7: Link Directories with Nested Repositories
+
+**Purpose**: Spec clarification 4. A matched directory with nested repositories, such as `refs/` with reference clones, becomes one link. This replaces the nested-repository parts of T010, T011, and T012.
+
+- [X] T021 In test/copy.test.ts, change the `vendor/` case of the directory test: `vendor` with `vendor/lib/.git` is one link, and stderr has `Linked: vendor`. Add `docs/clone/.git` inside the tracked `docs/`, and assert `Skipped nested Git path: docs/clone`. Remove both worktrees with `--force`, and assert that `vendor/lib/.git` stays in the primary worktree.
+- [X] T022 In src/copy.ts, remove `nestedRepo` and the **traverse, nested repository** result from `linkable`. Remove the `Not linked, contains a nested repository` line. Keep the visitor check that skips nested repositories during traversal.
+- [X] T023 Update docs/config.md: directories with nested repositories link, and Git commands inside such a link change the primary clone.
+
 ---
 
 ## Dependencies & Execution Order

@@ -88,7 +88,7 @@ docs/config.md, docs/create.md, README.md   # FR-015
    - Change the signature to `copyExtras(source, primary, dest, config, ledger)`.
    - Build index-derived sets per walked root. Also build `primaryDirs` from the primary index once, for `linkable`.
    - After the `excluded` check, call `linkable(rel)` for `copy.symlink` matches, and act as [data-model.md](data-model.md) defines. `linkable` reads only the primary worktree and the new checkout (R3).
-   - Add a small recursive `nestedRepo(dir)` helper from the existing check at lines 110-117. The existing per-directory check stays as it is.
+   - Directories with tracked paths are traversed. Directories with nested repositories are linked (spec clarification). The existing per-directory nested-repository check in the visitor stays for traversal.
    - Create links with `symlinkSync`, and turn any error into `Cannot link <rel>: <error>` (R3b). Then record the ledger entry.
    - Run the primary-only walk when `source !== primary`. It reports nested repositories only inside matched directories (R3a).
 3. `src/worktree.ts`: Call `copyExtras(repo.source, repo.root, dest, config, ledger)`.
