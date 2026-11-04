@@ -37,7 +37,7 @@ Supplying both scope flags or extra arguments produces a usage error with status
 Project initialization finds the invoking worktree root, even from a subdirectory or linked worktree.
 It fails outside a supported non-bare repository. An initial commit is not required to initialize configuration.
 
-The starter contains comments and active defaults: the standard destination template, `cow = true`, and `exclude = []`.
+The starter contains comments and active defaults: the standard destination template, `cow = true`, `exclude = []`, and `symlink = []`.
 Project scalar defaults therefore override global scalar values. Remove or edit those lines if you want to inherit the global values.
 
 Initialization creates missing parent directories and publishes a complete file without overwriting an existing destination.
@@ -93,6 +93,7 @@ cow = true
 
 [copy]
 exclude = []
+symlink = []
 ```
 
 | Setting | Type | Behavior |
@@ -100,6 +101,7 @@ exclude = []
 | `worktree-path` | Nonempty string | Destination template for new worktrees |
 | `cow` | Boolean | `true` requires cloning; `false` selects independent regular copies |
 | `copy.exclude` | Array of strings | Patterns that omit extras from copying |
+| `copy.symlink` | Array of strings | Patterns that link extras to the primary worktree instead of copying them |
 
 Place top-level settings before `[copy]`. A `cow` assignment inside a table is not the top-level copy-mode setting.
 
@@ -180,6 +182,30 @@ Absolute paths, `..` components, backslashes, negation, and unsupported operator
 
 Git metadata, nested repositories among extras, and submodule contents remain protected regardless of user exclusions.
 `ww` does not modify Git ignore files to set copy policy.
+
+## Symbolic-Link Extras
+
+`copy.symlink` uses the same pattern syntax as `copy.exclude`. Global and project lists combine, global first.
+Use it for files that all worktrees must share, for example `.omp/AGENTS.md`.
+
+```toml
+[copy]
+symlink = [".omp/AGENTS.md", "notes/"]
+```
+
+- Each link points to the entry with the same path in the primary worktree, even when you run `ww create` from a linked worktree.
+- The link text is an absolute, fully resolved path. A matched symbolic link in the primary worktree is linked to its final target.
+- Matching entries of the invoking worktree are not copied.
+- `copy.exclude` wins over `copy.symlink`.
+- When the primary worktree has no entry for a matched path, `ww` skips it silently. It creates no file, link, or parent directory.
+- When a matched primary link is dangling, `ww` skips it and reports `Skipped dangling link: <path>`.
+- A matched directory becomes one link. Exception: the directory has tracked paths in the primary or new checkout, or contains a nested repository. Then `ww` traverses it as for copies and reports `Not linked, contains tracked paths: <path>` or `Not linked, contains a nested repository: <path>`.
+- Each created link is reported as `Linked: <path>` on standard error. Standard output still contains only the destination path.
+- Links do not depend on `cow`. Strict copy-on-write does not fail because of a link.
+- If `ww` cannot create a link, creation fails with `Cannot link <path>: <error>` and rolls back. `ww` does not copy the entry instead.
+- `ww remove` counts links as untracked entries, so removal requires `--force`. Removal deletes the links and leaves the primary entries intact.
+
+A move or deletion of the primary worktree outside `ww` breaks the links. `ww` does not repair them.
 
 ## Setter Persistence and Recovery
 

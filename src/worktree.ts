@@ -103,7 +103,7 @@ export function createWorktree(
 		console.error(
 			config.cow ? "Copy mode: strict copy-on-write." : "Copy mode: regular copies; copy-on-write is disabled.",
 		);
-		timed("copy extras", () => copyExtras(repo.source, dest, config, ledger));
+		timed("copy extras", () => copyExtras(repo.source, repo.root, dest, config, ledger));
 		return dest;
 	} catch (error) {
 		let cleaned = false;

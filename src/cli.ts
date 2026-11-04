@@ -45,6 +45,8 @@ Create:
   Tracked files come from the selected commit. Staged and unstaged source edits stay in the source.
   Eligible untracked and ignored extras, including node_modules, come from the invoking worktree.
   Dependencies are copied, not installed or validated. Symbolic-link targets can remain shared.
+  Extras that match copy.symlink become links to the primary worktree. They are not copied.
+  Missing primary entries are skipped. See docs/config.md.
   On success, stdout contains the destination path. Use that path as the next command's working directory.
   ww does not change your shell directory. It does not fetch refs or initialize submodules.
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import {
 	chmodSync,
 	existsSync,
@@ -151,4 +151,26 @@ test("initialization never replaces existing configuration files or symbolic lin
 	expect(lstatSync(target).isSymbolicLink()).toBe(true);
 	expect(existsSync(linked)).toBe(false);
 	expect(readdirSync(join(lab, "config/ww"))).toEqual(["ww.toml"]);
+});
+
+test("symlink patterns combine like exclusions, warn nothing, and reject invalid values", () => {
+	setGlobalCow(true);
+	writeFileSync(globalConfigPath(), '[copy]\nsymlink = [".omp/AGENTS.md"]\n');
+	const repo = join(lab, "demo");
+	mkdirSync(repo);
+	const project = join(repo, "ww.toml");
+	writeFileSync(project, '[copy]\nsymlink = ["notes/"]\n');
+	const warn = spyOn(console, "error");
+	try {
+		expect(loadConfig(repo).symlink).toEqual([".omp/AGENTS.md", "notes/"]);
+		expect(warn).not.toHaveBeenCalled();
+	} finally {
+		warn.mockRestore();
+	}
+	writeFileSync(project, "[copy]\nsymlink = []\n");
+	expect(loadConfig(repo).symlink).toEqual([".omp/AGENTS.md"]);
+	writeFileSync(project, '[copy]\nsymlink = "notes/"\n');
+	expect(() => loadConfig(repo)).toThrow("copy.symlink must be an array of strings");
+	writeFileSync(project, '[copy]\nsymlink = ["../outside"]\n');
+	expect(() => loadConfig(repo)).toThrow("Unsupported copy pattern: ../outside");
 });

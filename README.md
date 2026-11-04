@@ -253,9 +253,11 @@ cow = true
 
 [copy]
 exclude = []
+symlink = []
 ```
 
 Project scalar settings override global settings. Global and project exclusion arrays combine.
+`copy.symlink` extras become links to the primary worktree, for example a shared `.omp/AGENTS.md`. See [symbolic-link extras](docs/config.md#symbolic-link-extras).
 See [Configuration](docs/config.md) for templates, exclusion patterns, precedence, and persistent copy-mode changes.
 
 ## Safety and Scope

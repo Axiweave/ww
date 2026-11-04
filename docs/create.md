@@ -62,13 +62,14 @@ Sanitization replaces branch separators with hyphens. If two names resolve to th
 | Tracked files | Git checks out the selected commit |
 | Tracked staged edits, unstaged edits, and deletions | Stay in the source; creation reports omitted tracked changes |
 | Untracked and ignored extras | Copied unless excluded, including dotfiles and `node_modules` |
+| Extras that match `copy.symlink` | Linked to the same path in the primary worktree, not copied; strict copy-on-write does not apply. See [Symbolic-link extras](config.md#symbolic-link-extras) |
 | Executable regular files | Contents and executable permissions preserved |
 | Symbolic links | Link target text preserved without traversal |
 | Nested repositories and worktrees among extras | Skipped with their paths reported |
 | Submodules | Selected-commit references retained; source contents not copied; destination remains uninitialized |
 | FIFOs, sockets, and other unsupported special files | Creation fails unless the path is excluded |
 
-Extras always come from the invoking worktree, even with `--from`.
+Extras always come from the invoking worktree, even with `--from`. Exception: `copy.symlink` extras always link to the primary worktree.
 Exclusions affect extras only, not tracked checkout content. Git ignore rules do not act as copy exclusions.
 Copied dependencies can be stale for the selected branch; `ww` does not validate them.
 

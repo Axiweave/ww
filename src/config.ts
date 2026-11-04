@@ -23,6 +23,7 @@ export type EffectiveConfig = {
 	worktreePath: string;
 	cow: boolean;
 	exclude: string[];
+	symlink: string[];
 	cowSource: string;
 	projectPath?: string;
 };
@@ -47,7 +48,7 @@ export function validatePattern(pattern: string): void {
 		pattern.split("/").some(p => p === ".." || p === ".") ||
 		pattern.includes("***")
 	)
-		throw new Error(`Unsupported copy exclusion: ${pattern}`);
+		throw new Error(`Unsupported copy pattern: ${pattern}`);
 }
 const patternCache = new Map<string, RegExp>();
 function patternRegex(pattern: string): RegExp {
@@ -76,6 +77,7 @@ export function loadConfig(sourceRoot?: string): EffectiveConfig {
 		worktreePath: "~/wt/{{ repo }}/{{ branch | sanitize }}",
 		cow: true,
 		exclude: [],
+		symlink: [],
 		cowSource: "default",
 	};
 	const files = [globalConfigPath(), ...(sourceRoot ? [join(sourceRoot, "ww.toml")] : [])];
@@ -113,13 +115,16 @@ export function loadConfig(sourceRoot?: string): EffectiveConfig {
 				throw new Error(`copy must be a table in ${file}`);
 			const copy = data.copy as Record<string, unknown>;
 			for (const key of Object.keys(copy))
-				if (key !== "exclude") console.error(`Warning: unrecognized setting copy.${key} in ${file}`);
-			if (copy.exclude !== undefined) {
-				if (!Array.isArray(copy.exclude) || copy.exclude.some(p => typeof p !== "string"))
-					throw new Error(`copy.exclude must be an array of strings in ${file}`);
-				for (const pattern of copy.exclude as string[]) {
+				if (key !== "exclude" && key !== "symlink")
+					console.error(`Warning: unrecognized setting copy.${key} in ${file}`);
+			for (const key of ["exclude", "symlink"] as const) {
+				const patterns = copy[key];
+				if (patterns === undefined) continue;
+				if (!Array.isArray(patterns) || patterns.some(p => typeof p !== "string"))
+					throw new Error(`copy.${key} must be an array of strings in ${file}`);
+				for (const pattern of patterns as string[]) {
 					validatePattern(pattern);
-					result.exclude.push(pattern);
+					result[key].push(pattern);
 				}
 			}
 		}
@@ -159,6 +164,9 @@ cow = true
 # Exclusions affect extras only. Global and project lists combine.
 # Examples: ["build/", "**/.cache/", "node_modules/"]
 exclude = []
+# Matching extras become symbolic links to the primary worktree instead of copies.
+# Missing primary entries are skipped. Exclusions win. Examples: [".omp/AGENTS.md", "notes/"]
+symlink = []
 `;
 	mkdirSync(dirname(target), { recursive: true });
 	const temp = join(dirname(target), `.ww-${randomUUID()}.tmp`);
