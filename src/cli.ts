@@ -210,13 +210,13 @@ async function main(): Promise<void> {
 		case "list": {
 			const rows = [
 				["CURRENT", "BRANCH / STATE", "PATH"],
-				...repo.worktrees.map((w) => [
+				...repo.worktrees.map(w => [
 					w.current ? "*" : "",
 					`${w.branch || "(detached)"}${w.locked ? " [locked]" : ""}${w.prunable ? " [prunable]" : ""}`,
 					w.path,
 				]),
 			];
-			const [a, b] = [0, 1].map((i) => Math.max(...rows.map((r) => r[i].length)));
+			const [a, b] = [0, 1].map(i => Math.max(...rows.map(r => r[i].length)));
 			for (const r of rows) console.log(`${r[0].padEnd(a)}  ${r[1].padEnd(b)}  ${r[2]}`);
 			break;
 		}
