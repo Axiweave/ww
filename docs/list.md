@@ -43,9 +43,9 @@ An illustrative result:
 
 ```text
 CURRENT  BRANCH / STATE  PATH
-*  main  /Users/example/projects/demo
-   feature/auth  /Users/example/wt/demo/feature-auth
-   (detached)  /Users/example/wt/demo/review
+*        main            /Users/example/projects/demo
+         feature/auth    /Users/example/wt/demo/feature-auth
+         (detached)      /Users/example/wt/demo/review
 ```
 
 Diagnostics use standard error. Repository discovery failures exit with status `1`.

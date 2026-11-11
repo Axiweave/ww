@@ -207,13 +207,19 @@ async function main(): Promise<void> {
 		case "create":
 			console.log(createWorktree(repo, args[1], parsed.values.from as string | undefined, loadConfig(repo.source)));
 			break;
-		case "list":
-			console.log("CURRENT  BRANCH / STATE  PATH");
-			for (const w of repo.worktrees)
-				console.log(
-					`${w.current ? "*" : " "}  ${w.branch || "(detached)"}${w.locked ? " [locked]" : ""}${w.prunable ? " [prunable]" : ""}  ${w.path}`,
-				);
+		case "list": {
+			const rows = [
+				["CURRENT", "BRANCH / STATE", "PATH"],
+				...repo.worktrees.map((w) => [
+					w.current ? "*" : "",
+					`${w.branch || "(detached)"}${w.locked ? " [locked]" : ""}${w.prunable ? " [prunable]" : ""}`,
+					w.path,
+				]),
+			];
+			const [a, b] = [0, 1].map((i) => Math.max(...rows.map((r) => r[i].length)));
+			for (const r of rows) console.log(`${r[0].padEnd(a)}  ${r[1].padEnd(b)}  ${r[2]}`);
 			break;
+		}
 		case "path":
 			console.log(selectWorktree(repo, args[1]).path);
 			break;
