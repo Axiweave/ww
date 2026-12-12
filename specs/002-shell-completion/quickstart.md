@@ -188,7 +188,7 @@ All three selected shell executables are now available. Feature acceptance still
 
 ### US1 implementation checks
 
-- Installed command: `/Users/yufu/.bun/bin/ww`, linked to this checkout.
+- Installed command: `~/.bun/bin/ww`, linked to this checkout.
 - `ww completions bash`, `ww completions zsh`, and `ww completions fish` succeeded outside Git with empty stderr and newline-terminated definitions.
 - `/opt/homebrew/bin/bash -n`, `/bin/zsh -n`, and `/opt/homebrew/bin/fish -n` accepted the generated files.
 - Fresh PTY sessions used Bash `--noprofile --norc -i`, Zsh `-d -f -i`, and Fish `--no-config --interactive` with a disposable home.

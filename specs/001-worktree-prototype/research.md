@@ -129,7 +129,7 @@ Unknown keys remain preserved and produce a warning; invalid supported settings 
 **Rationale:** The maintainer wants a global central worktree layout and project-specific adjustments.
 Reference preferences include `~/wt/{{ repo }}/{{ branch | sanitize }}` and `.container-home/` exclusion.
 
-**Evidence:** `/Users/yufu/dotfiles/worktrunk/.config/worktrunk/config.toml:34,119-122` is the user's
+**Evidence:** `~/dotfiles/worktrunk/.config/worktrunk/config.toml:34,119-122` is the user's
 configuration, not a pinned upstream behavior claim.
 
 **Alternatives considered:** Git exclusion settings conflict with the user request. A full template

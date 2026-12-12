@@ -142,7 +142,7 @@ As the maintainer, I list registered worktrees, retrieve a destination for navig
 - The source is quiescent during creation. This prototype does not provide a concurrent filesystem snapshot.
 - “Copy all” means committed tracked files plus untracked and ignored extras, not source tracked edits. This follows the user's explicit selection.
 - Unlike Lane's default ignored-file copying, `ww` also copies non-ignored untracked files. Lane's default tracked-file behavior was checked at `refs/lane/crates/lane/src/worktree.rs:312-405`, revision `4235dd7289892b43f3ffb947558b94577aa7162b`.
-- The requested destination reproduces the preference in `/Users/yufu/dotfiles/worktrunk/.config/worktrunk/config.toml:34`. `ww` does not import that tool's configuration automatically.
+- The requested destination reproduces the preference in `~/dotfiles/worktrunk/.config/worktrunk/config.toml:34`. `ww` does not import that tool's configuration automatically.
 - Copied dependencies can be stale when starting from another branch. `ww` copies them as requested but does not validate or reinstall them.
 - Shell auto-navigation, hooks, merges, rebases, branch deletion, remote fetching, interactive pickers, JSON output, and background services are outside scope.
 - `ww.toml` contains declarative settings only. The prototype does not execute project configuration commands.
